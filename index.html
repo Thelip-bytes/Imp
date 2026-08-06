@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11101a" />
+    <meta
+      name="description"
+      content="Imposter Signal — a peer-to-peer social deduction game for your crew."
+    />
+    <title>IMPOSTER//SIGNAL</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand-lockup" href="#" aria-label="Imposter Signal home">
+          <span class="brand-mark" aria-hidden="true">!</span>
+          <span>
+            <span class="brand-name">IMPOSTER</span>
+            <span class="brand-subtitle">// SIGNAL</span>
+          </span>
+        </a>
+        <div class="topbar-right">
+          <div class="connection-pill" id="connection-pill" data-state="idle">
+            <span class="connection-dot"></span>
+            <span id="connection-label">OFFLINE</span>
+          </div>
+          <span class="build-label">BUILD 0.9.4</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="screen home-screen" id="screen-home">
+          <div class="home-hero">
+            <div class="hero-stamp">P2P SOCIAL DEDUCTION</div>
+            <p class="eyebrow">NO SERVER. NO ALIBI.</p>
+            <h1>TRUST<br /><span>NOBODY.</span></h1>
+            <div class="hero-copy">
+              <span class="scribble-arrow" aria-hidden="true">↳</span>
+              <p>Describe the word.<br />Spot the fake.</p>
+            </div>
+            <div class="hero-doodle" aria-hidden="true">
+              <span class="doodle-spark spark-one">✦</span>
+              <span class="doodle-spark spark-two">✦</span>
+              <span class="doodle-eye">◉</span>
+              <span class="doodle-cross">×</span>
+            </div>
+          </div>
+
+          <div class="home-actions">
+            <div class="game-picker" aria-label="Choose a game">
+              <div class="picker-heading"><span class="panel-kicker">SELECT YOUR GAME</span><span class="picker-line"></span></div>
+              <button class="game-choice is-selected" data-game-choice="imposter" type="button">
+                <span class="game-choice-icon">!</span>
+                <span><strong>IMPOSTER</strong><small>SPOT THE FAKE</small></span>
+                <span class="game-choice-mark">→</span>
+              </button>
+              <button class="game-choice" data-game-choice="doodleguess" type="button">
+                <span class="game-choice-icon">✎</span>
+                <span><strong>DOODLEGUESS</strong><small>DRAW. GUESS. PANIC.</small></span>
+                <span class="game-choice-mark">→</span>
+              </button>
+            </div>
+            <div class="panel setup-panel">
+              <div class="panel-kicker">01 / PICK YOUR COVER</div>
+              <label class="field-label" for="home-username">CODENAME</label>
+              <input
+                id="home-username"
+                class="pixel-input"
+                maxlength="16"
+                autocomplete="nickname"
+                placeholder="e.g. NIGHT OWL"
+              />
+
+              <button class="comic-button button-cyan" id="create-room-button" type="button">
+                <span>CREATE ROOM</span><span class="button-arrow">→</span>
+              </button>
+              <p class="microcopy">Your browser becomes the host.</p>
+            </div>
+
+            <div class="join-card">
+              <div class="join-card-topline">
+                <span class="panel-kicker">ALREADY HAVE A CODE?</span>
+                <span class="join-star" aria-hidden="true">✦</span>
+              </div>
+              <div class="join-form">
+                <input
+                  id="join-code"
+                  class="pixel-input code-input"
+                  maxlength="6"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  placeholder="ROOM CODE"
+                />
+                <button class="comic-button button-pink button-small" id="join-room-button" type="button">
+                  JOIN
+                </button>
+              </div>
+              <p class="microcopy">No account. Just a code and a little suspicion.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen lobby-screen is-hidden" id="screen-lobby">
+          <div class="screen-heading">
+            <div>
+              <p class="eyebrow">THE ROOM IS LIVE</p>
+              <h2>ASSEMBLE<br /><span>THE CREW.</span></h2>
+            </div>
+            <div class="room-ticket panel">
+              <span class="room-ticket-label">ROOM CODE</span>
+              <strong id="room-code-display">------</strong>
+              <div class="ticket-actions">
+                <button class="copy-button" id="copy-room-button" type="button">COPY</button>
+                <button class="room-exit-button" id="lobby-exit-button" type="button">EXIT</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-grid">
+            <div class="panel roster-panel">
+              <div class="panel-header">
+                <span class="panel-kicker">CREW MANIFEST</span>
+                <span class="count-badge" id="lobby-player-count">01 / 08</span>
+              </div>
+              <div class="roster-list" id="lobby-roster"></div>
+              <div class="empty-slots" id="empty-slots"></div>
+              <div class="roster-note">
+                <span class="note-icon">+</span>
+                <span>Share the code. Minimum 3 operators to launch.</span>
+              </div>
+            </div>
+
+            <div class="panel lobby-chat-panel">
+              <div class="panel-header">
+                <span class="panel-kicker">OPEN CHANNEL</span>
+                <span class="live-label"><i></i> LIVE</span>
+              </div>
+              <div class="chat-disabled-note">CHAT OFF — USE YOUR REAL-WORLD VOICES.</div>
+              <div class="chat-log" id="lobby-chat-log" aria-live="polite"></div>
+              <form class="chat-form" id="lobby-chat-form">
+                <input id="lobby-chat-input" class="pixel-input" maxlength="120" placeholder="Say something suspicious..." />
+                <button class="send-button" type="submit" aria-label="Send message">↗</button>
+              </form>
+            </div>
+
+            <div class="panel launch-panel">
+              <div class="panel-kicker">MISSION SETTINGS</div>
+              <div class="setting-display">
+                <span>CASE FILE</span>
+                <select id="lobby-category-select" class="lobby-setting-select" aria-label="Change room category">
+                  <option value="All">ANY CATEGORY</option>
+                </select>
+              </div>
+              <div class="setting-display">
+                <span>IMPOSTERS</span>
+                <strong id="lobby-imposters-display">01</strong>
+              </div>
+              <div class="room-setting-control">
+                <span class="field-label">IMPOSTERS</span>
+                <div class="segmented-control" role="group" aria-label="Number of imposters">
+                  <button class="segment-button is-selected" data-room-imposters="1" type="button">01</button>
+                  <button class="segment-button" data-room-imposters="2" type="button">02</button>
+                </div>
+              </div>
+              <div class="room-setting-control">
+                <span class="field-label">COMM CHANNEL</span>
+                <div class="segmented-control" role="group" aria-label="Chat mode">
+                  <button class="segment-button is-selected" data-room-chat="on" type="button">CHAT ON</button>
+                  <button class="segment-button" data-room-chat="off" type="button">VOICE ONLY</button>
+                </div>
+              </div>
+              <div class="launch-divider"></div>
+              <button class="comic-button button-yellow" id="start-game-button" type="button">
+                <span>START MISSION</span><span class="button-arrow">↗</span>
+              </button>
+              <p class="microcopy" id="launch-hint">Waiting for more players...</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen doodle-lobby-screen is-hidden" id="screen-doodle-lobby">
+          <div class="screen-heading">
+            <div>
+              <p class="eyebrow">THE DOODLE ROOM IS LIVE</p>
+              <h2>READY TO<br /><span>SCRIBBLE?</span></h2>
+            </div>
+            <div class="room-ticket panel">
+              <span class="room-ticket-label">ROOM CODE</span>
+              <strong id="doodle-room-code-display">------</strong>
+              <div class="ticket-actions">
+                <button class="copy-button" id="doodle-copy-room-button" type="button">COPY</button>
+                <button class="room-exit-button" id="doodle-lobby-exit-button" type="button">EXIT</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="doodle-lobby-grid">
+            <div class="panel roster-panel">
+              <div class="panel-header">
+                <span class="panel-kicker">DOODLE CREW</span>
+                <span class="count-badge" id="doodle-lobby-player-count">01 / 08</span>
+              </div>
+              <div class="roster-list" id="doodle-lobby-roster"></div>
+              <div class="empty-slots" id="doodle-empty-slots"></div>
+              <div class="roster-note"><span class="note-icon">+</span><span>Two players minimum. More artists means more chaos.</span></div>
+            </div>
+
+            <div class="panel doodle-lobby-chat-panel">
+              <div class="panel-header"><span class="panel-kicker">OPEN CHANNEL</span><span class="live-label"><i></i> LIVE</span></div>
+              <div class="chat-disabled-note">CHAT OFF — USE YOUR REAL-WORLD VOICES.</div>
+              <div class="chat-log" id="doodle-lobby-chat-log" aria-live="polite"></div>
+              <form class="chat-form" id="doodle-lobby-chat-form">
+                <input id="doodle-lobby-chat-input" class="pixel-input" maxlength="120" placeholder="Warm up the chat..." />
+                <button class="send-button" type="submit" aria-label="Send message">↗</button>
+              </form>
+            </div>
+
+            <div class="panel doodle-launch-panel">
+              <div class="panel-kicker">DOODLE SETTINGS</div>
+              <div class="doodle-setting-row"><label for="doodle-rounds-select">ROUNDS</label><select id="doodle-rounds-select" class="lobby-setting-select"><option value="3">03 ROUNDS</option><option value="5">05 ROUNDS</option><option value="8">08 ROUNDS</option></select></div>
+              <div class="doodle-setting-row"><label for="doodle-time-select">DRAW TIME</label><select id="doodle-time-select" class="lobby-setting-select"><option value="60">60 SEC</option><option value="80" selected>80 SEC</option><option value="120">120 SEC</option></select></div>
+              <div class="room-setting-control"><span class="field-label">COMM CHANNEL</span><div class="segmented-control" role="group" aria-label="Doodle chat mode"><button class="segment-button is-selected" data-doodle-chat="on" type="button">CHAT ON</button><button class="segment-button" data-doodle-chat="off" type="button">VOICE ONLY</button></div></div>
+              <button class="comic-button button-yellow" id="start-doodle-button" type="button"><span>START DOODLE</span><span class="button-arrow">✎</span></button>
+              <p class="microcopy" id="doodle-launch-hint">Waiting for another artist...</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen game-screen is-hidden" id="screen-game">
+          <div class="game-topline">
+            <div>
+              <p class="eyebrow" id="game-eyebrow">ROUND 01 / DISCUSSION</p>
+              <h2 id="game-title">FIND THE<br /><span>IMPOSTER.</span></h2>
+            </div>
+            <div class="game-room-chip">
+              <span>ROOM</span><strong id="game-room-display">------</strong>
+              <button class="room-exit-button" id="game-exit-button" type="button">EXIT ROOM</button>
+            </div>
+          </div>
+
+          <div class="game-layout">
+            <aside class="intel-column">
+              <div class="intel-card" id="intel-card">
+                <div class="intel-tape">PRIVATE INTEL</div>
+                <div class="intel-eyebrow">YOUR STATUS</div>
+                <div class="role-display" id="role-display">STANDBY</div>
+                <div class="word-label">YOUR WORD</div>
+                <div class="secret-word" id="secret-word">••••••</div>
+                <p class="intel-tip" id="intel-tip">Keep your clue subtle. Too specific is a giveaway.</p>
+              </div>
+
+              <div class="panel alive-panel">
+                <div class="panel-header">
+                  <span class="panel-kicker">ON THE BOARD</span>
+                  <span class="count-badge" id="game-player-count">00</span>
+                </div>
+                <div class="mini-roster" id="game-roster"></div>
+              </div>
+            </aside>
+
+            <div class="game-main-column">
+              <div class="phase-banner" id="phase-banner">
+                <span class="phase-icon">?</span>
+                <div>
+                  <strong id="phase-banner-title">DISCUSSION PHASE</strong>
+                  <p id="phase-banner-copy">Drop a clue. Listen for the one that does not belong.</p>
+                </div>
+              </div>
+
+              <div class="panel discussion-panel">
+                <div class="panel-header">
+                  <span class="panel-kicker">THE FLOOR</span>
+                  <span class="live-label"><i></i> OPEN CHANNEL</span>
+                </div>
+                <div class="chat-disabled-note">CHAT OFF — USE YOUR REAL-WORLD VOICES.</div>
+                <div class="chat-log game-chat-log" id="game-chat-log" aria-live="polite"></div>
+                <form class="chat-form" id="game-chat-form">
+                  <input id="game-chat-input" class="pixel-input" maxlength="120" placeholder="Type your clue..." />
+                  <button class="send-button" type="submit" aria-label="Send message">↗</button>
+                </form>
+              </div>
+
+              <div class="panel voting-panel is-hidden" id="voting-panel">
+                <div class="panel-header">
+                  <span class="panel-kicker">CAST YOUR VOTE</span>
+                  <span class="vote-status" id="vote-status">0 / 0 LOCKED</span>
+                </div>
+                <p class="voting-copy">Point the finger. Your vote cannot be changed.</p>
+                <div class="vote-grid" id="vote-grid"></div>
+              </div>
+
+              <div class="result-card is-hidden" id="result-card">
+                <div class="result-burst" aria-hidden="true">!</div>
+                <div>
+                  <p class="eyebrow">MISSION REPORT</p>
+                  <h3 id="result-title">THE VOTE IS IN.</h3>
+                  <p id="result-copy"></p>
+                </div>
+                <button class="comic-button button-pink button-small is-hidden" id="next-round-button" type="button">NEW MISSION</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen doodle-game-screen is-hidden" id="screen-doodle-game">
+          <div class="game-topline">
+            <div><p class="eyebrow" id="doodle-game-eyebrow">DOODLEGUESS / ROUND 01</p><h2>DRAW IT.<br /><span>GUESS IT.</span></h2></div>
+            <div class="game-room-chip"><span>ROOM</span><strong id="doodle-game-room-display">------</strong><button class="room-exit-button" id="doodle-game-exit-button" type="button">EXIT ROOM</button></div>
+          </div>
+
+          <div class="doodle-game-layout">
+            <div class="doodle-stage-column">
+              <div class="panel doodle-canvas-panel">
+                <div class="doodle-canvas-head"><span class="panel-kicker" id="doodle-canvas-label">THE DRAWING BOARD</span><span class="doodle-timer" id="doodle-timer">80</span></div>
+                <div class="doodle-canvas-wrap"><canvas id="doodle-canvas" width="760" height="520" aria-label="Doodle drawing canvas"></canvas><div class="doodle-canvas-empty is-hidden" id="doodle-canvas-empty">WAITING FOR THE NEXT ARTIST...</div></div>
+                <div class="doodle-toolbar" id="doodle-toolbar"><button class="draw-tool is-selected" data-doodle-color="#11101a" type="button" aria-label="Black ink"></button><button class="draw-tool" data-doodle-color="#ff3e9e" type="button" aria-label="Pink ink"></button><button class="draw-tool" data-doodle-color="#6962ff" type="button" aria-label="Purple ink"></button><button class="draw-tool" data-doodle-color="#31e7e1" type="button" aria-label="Cyan ink"></button><button class="draw-tool" data-doodle-color="#fff9e8" type="button" aria-label="Eraser"></button><button class="draw-clear" id="doodle-clear-button" type="button">CLEAR</button></div>
+              </div>
+            </div>
+
+            <aside class="doodle-side-column">
+              <div class="panel doodle-prompt-panel"><div class="panel-kicker" id="doodle-prompt-kicker">GUESS THE DOODLE</div><div class="doodle-prompt" id="doodle-prompt">_ _ _ _ _</div><div class="doodle-word-choices is-hidden" id="doodle-word-choices"></div><p class="microcopy" id="doodle-prompt-copy">Type your guess below before the timer hits zero.</p></div>
+              <div class="panel doodle-score-panel"><div class="panel-header"><span class="panel-kicker">SCOREBOARD</span><span class="count-badge" id="doodle-score-round">ROUND 01</span></div><div class="doodle-score-list" id="doodle-score-list"></div></div>
+              <div class="panel doodle-chat-panel"><div class="panel-header"><span class="panel-kicker">GUESSES</span><span class="live-label"><i></i> LIVE</span></div><div class="chat-disabled-note">CHAT OFF — SHOUT IT OUT.</div><div class="chat-log doodle-chat-log" id="doodle-chat-log" aria-live="polite"></div><form class="chat-form" id="doodle-chat-form"><input id="doodle-chat-input" class="pixel-input" maxlength="120" placeholder="Type a guess..." /><button class="send-button" type="submit" aria-label="Send guess">↗</button></form></div>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>IMPOSTER//SIGNAL</span>
+        <span>PEER-TO-PEER / ZERO SERVER</span>
+        <button class="text-button" id="leave-room-button" type="button">LEAVE ROOM</button>
+      </footer>
+    </div>
+
+    <div class="event-backdrop is-hidden" id="event-backdrop">
+      <div class="mission-event panel" id="mission-event" role="alertdialog" aria-modal="true" aria-labelledby="event-title">
+        <span class="event-tape" id="event-tape">VOTE REPORT</span>
+        <div class="event-symbol" id="event-symbol" aria-hidden="true">!</div>
+        <p class="eyebrow" id="event-eyebrow">MISSION UPDATE</p>
+        <h2 id="event-title">THE VOTE IS IN.</h2>
+        <p class="event-copy" id="event-copy"></p>
+        <div class="event-reveal" id="event-reveal"></div>
+        <button class="comic-button button-cyan" id="event-continue-button" type="button">CONTINUE MISSION</button>
+      </div>
+    </div>
+
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+    <div class="modal-backdrop is-hidden" id="modal-backdrop">
+      <div class="modal-card panel" role="alertdialog" aria-modal="true" aria-labelledby="modal-title">
+        <span class="modal-symbol" aria-hidden="true">!</span>
+        <h2 id="modal-title">SIGNAL LOST</h2>
+        <p id="modal-copy"></p>
+        <button class="comic-button button-cyan" id="modal-close-button" type="button">BACK TO BASE</button>
+      </div>
+    </div>
+
+    <script type="module" src="game.js?v=0.9.6"></script>
+  </body>
+</html>
